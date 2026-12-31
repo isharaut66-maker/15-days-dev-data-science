@@ -17,3 +17,25 @@ def summary(d):
         "Voltage · V": v.Voltage.mean(),
         "Peak · kW": a.max(),
     }
+def detect_hourly_anomalies(hourly):
+    """Flag unusually high hourly energy using the IQR method."""
+    energy = hourly["Energy (kWh)"].dropna()
+
+    result = hourly.copy()
+
+    if len(energy) < 4:
+        result["Anomaly"] = False
+        result["Upper Threshold (kWh)"] = None
+        return result
+
+    q1 = energy.quantile(0.25)
+    q3 = energy.quantile(0.75)
+    iqr = q3 - q1
+    threshold = q3 + 1.5 * iqr
+
+    result["Upper Threshold (kWh)"] = threshold
+    result["Anomaly"] = (
+        result["Energy (kWh)"] > threshold
+    ).fillna(False)
+
+    return result
